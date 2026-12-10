@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEXUS RUSH — Arcade Highway Racing</title>
+  <meta name="description" content="Esquiva el tráfico a toda velocidad en 4 carriles, activa el Overdrive Turbo, junta Nexus Coins y desbloquea los 5 autos neón." />
+  <meta name="theme-color" content="#070510" />
+
+  <!-- Favicon SVG embebido con emblema neón (sin dependencias externas) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070510'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='none' stroke='%2300f3ff' stroke-width='3'/%3E%3Cpath d='M36 10L18 35h13l-3 19 18-25H33l3-19z' fill='%23ff007f' stroke='%2300f3ff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg-dark: #070510;
+      --neon-cyan: #00f3ff;
+      --neon-pink: #ff007f;
+      --neon-purple: #9d4edd;
+      --neon-gold: #ffbe0b;
+      --neon-green: #00f59b;
+      --text-light: #f0f4ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image:
+        radial-gradient(circle at 50% 15%, rgba(157, 78, 221, 0.25) 0%, transparent 55%),
+        radial-gradient(circle at 50% 85%, rgba(255, 0, 127, 0.16) 0%, transparent 60%);
+    }
+
+    /* Contenedor principal responsivo para PC y Móvil */
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      height: 100%;
+      max-height: 960px;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid rgba(0, 243, 255, 0.22);
+      border-right: 1px solid rgba(0, 243, 255, 0.22);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.95), 0 0 28px rgba(0, 243, 255, 0.14);
+      background: #0b0818;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Barra superior persistente */
+    #top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: rgba(10, 8, 24, 0.82);
+      backdrop-filter: blur(6px);
+      padding: 6px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hud-label {
+      font-size: 0.62rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(240, 244, 255, 0.62);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--neon-cyan);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .coin-val {
+      color: var(--neon-gold);
+      text-shadow: 0 0 10px rgba(255, 190, 11, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #top-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      background: rgba(15, 12, 35, 0.9);
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      color: var(--text-light);
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-size: 1rem;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.muted {
+      border-color: rgba(255, 0, 127, 0.55);
+      color: var(--neon-pink);
+    }
+
+    /* Barra de energía del Turbo */
+    #turbo-container {
+      position: absolute;
+      bottom: 94px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 78%;
+      max-width: 340px;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.2s;
+    }
+
+    #turbo-container.hidden {
+      opacity: 0;
+    }
+
+    #turbo-text {
+      font-size: 0.7rem;
+      letter-spacing: 1.4px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.85);
+      text-transform: uppercase;
+    }
+
+    #turbo-text.ready {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px var(--neon-cyan);
+      animation: pulseText 0.8s infinite alternate;
+    }
+
+    @keyframes pulseText {
+      from { opacity: 0.78; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1.04); }
+    }
+
+    .turbo-bar-bg {
+      width: 100%;
+      height: 9px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    #turbo-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--neon-purple), var(--neon-pink), var(--neon-cyan));
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    /* Controles táctiles para dispositivos móviles */
+    #touch-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 0;
+      width: 100%;
+      padding: 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    #touch-controls.hidden {
+      display: none;
+    }
+
+    .touch-btn {
+      pointer-events: auto;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: rgba(14, 12, 34, 0.8);
+      border: 2px solid rgba(0, 243, 255, 0.42);
+      color: var(--neon-cyan);
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      transition: transform 0.08s, background 0.08s;
+      touch-action: none;
+    }
+
+    .touch-btn:active {
+      background: rgba(0, 243, 255, 0.28);
+      transform: scale(0.92);
+    }
+
+    .touch-btn.turbo-touch {
+      width: 72px;
+      height: 72px;
+      border-color: rgba(255, 0, 127, 0.55);
+      color: var(--neon-pink);
+      font-size: 1.55rem;
+    }
+
+    .touch-btn.turbo-touch.charged {
+      border-color: var(--neon-cyan);
+      color: #fff;
+      background: radial-gradient(circle, rgba(0, 243, 255, 0.35), rgba(255, 0, 127, 0.35));
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.6);
+    }
+
+    /* Capas superpuestas de pantallas */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7, 5, 16, 0.82) 0%, rgba(7, 5, 16, 0.95) 100%);
+      backdrop-filter: blur(7px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 62px 20px 20px;
+      text-align: center;
+      z-index: 20;
+      transition: opacity 0.2s ease;
+    }
+
+    .screen-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Lobby con vista despejada al auto equipado */
+    #lobby-screen {
+      background: linear-gradient(180deg, rgba(7, 5, 16, 0.78) 0%, rgba(7, 5, 16, 0.12) 45%, rgba(7, 5, 16, 0.94) 84%);
+      backdrop-filter: blur(1px);
+      justify-content: space-between;
+      padding-top: 64px;
+      padding-bottom: 16px;
+    }
+
+    .game-logo {
+      font-size: 2.8rem;
+      font-weight: 900;
+      letter-spacing: 5px;
+      line-height: 1.02;
+      background: linear-gradient(180deg, #ffffff 12%, var(--neon-cyan) 58%, var(--neon-pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 20px rgba(0, 243, 255, 0.5));
+    }
+
+    .lobby-car-tag {
+      background: rgba(14, 11, 32, 0.88);
+      border: 1px solid rgba(0, 243, 255, 0.38);
+      padding: 5px 15px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: var(--neon-cyan);
+      margin-top: 8px;
+      display: inline-block;
+    }
+
+    .lobby-bottom-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lobby-actions {
+      width: 100%;
+      max-width: 350px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lobby-row-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .creator-credit {
+      font-size: 0.74rem;
+      letter-spacing: 1.2px;
+      color: rgba(240, 244, 255, 0.52);
+      font-weight: 600;
+    }
+
+    /* Botones principales */
+    .btn {
+      position: relative;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-play {
+      color: #070510;
+      font-size: 1.12rem;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.5);
+    }
+
+    .btn-garage {
+      color: #fff;
+      background: linear-gradient(90deg, rgba(157, 78, 221, 0.35), rgba(255, 0, 127, 0.35));
+      border: 1px solid rgba(255, 0, 127, 0.6);
+      box-shadow: 0 0 18px rgba(255, 0, 127, 0.25);
+    }
+
+    .btn-missions {
+      color: #fff;
+      font-size: 0.82rem;
+      padding: 12px 10px;
+      background: rgba(255, 190, 11, 0.14);
+      border: 1px solid rgba(255, 190, 11, 0.5);
+    }
+
+    .btn-reward-ad {
+      color: #070510;
+      background: linear-gradient(90deg, var(--neon-gold), #ff9e00);
+      box-shadow: 0 0 22px rgba(255, 190, 11, 0.55);
+      animation: pulseText 0.9s infinite alternate;
+    }
+
+    .btn-secondary {
+      color: #d6deff;
+      font-size: 0.8rem;
+      padding: 12px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--neon-pink);
+      box-shadow: 0 0 10px var(--neon-pink);
+      border: 2px solid #070510;
+      display: none;
+    }
+
+    .notif-badge.active {
+      display: block;
+      animation: pulseText 0.8s infinite alternate;
+    }
+
+    /* Paneles de Garaje y Misiones */
+    #garage-screen, #missions-screen {
+      justify-content: flex-start;
+      padding-top: 64px;
+      overflow-y: auto;
+    }
+
+    .section-header {
+      width: 100%;
+      max-width: 450px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #fff;
+      text-shadow: 0 0 14px rgba(0, 243, 255, 0.45);
+    }
+
+    .section-sub {
+      font-size: 0.88rem;
+      color: rgba(240, 244, 255, 0.72);
+      margin-top: 2px;
+    }
+
+    #cars-list, #missions-list {
+      width: 100%;
+      max-width: 450px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: 16px;
+    }
+
+    .car-card {
+      background: rgba(18, 14, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .car-card.equipped {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 18px rgba(0, 243, 255, 0.24);
+      background: linear-gradient(90deg, rgba(0, 243, 255, 0.09), rgba(18, 14, 42, 0.92));
+    }
+
+    .car-preview-box {
+      width: 58px;
+      height: 84px;
+      border-radius: 12px;
+      background: #090716;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .car-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .car-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .car-perk {
+      font-size: 0.75rem;
+      color: var(--neon-cyan);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .stat-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.66rem;
+      color: rgba(255, 255, 255, 0.7);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .stat-line span {
+      width: 54px;
+    }
+
+    .stat-track {
+      flex: 1;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .car-action {
+      width: 100px;
+      flex-shrink: 0;
+    }
+
+    .btn-car {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: none;
+      width: 100%;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: pre-line;
+    }
+
+    .btn-car.is-equipped {
+      background: rgba(0, 243, 255, 0.16);
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      cursor: default;
+    }
+
+    .btn-car.can-equip {
+      background: #fff;
+      color: #070510;
+    }
+
+    .btn-car.can-buy {
+      background: linear-gradient(90deg, var(--neon-gold), #ff9100);
+      color: #070510;
+      box-shadow: 0 0 12px rgba(255, 190, 11, 0.4);
+    }
+
+    .btn-car.locked {
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: not-allowed;
+    }
+
+    /* Tarjetas de misiones */
+    .mission-card {
+      background: rgba(18, 14, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .mission-card.completed {
+      border-color: var(--neon-gold);
+      box-shadow: 0 0 18px rgba(255, 190, 11, 0.22);
+      background: linear-gradient(90deg, rgba(255, 190, 11, 0.1), rgba(18, 14, 42, 0.92));
+    }
+
+    .mission-details {
+      flex: 1;
+    }
+
+    .mission-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+
+    .mission-desc {
+      font-size: 0.82rem;
+      color: rgba(240, 244, 255, 0.78);
+      margin-bottom: 8px;
+    }
+
+    .mission-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mission-progress-text {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      min-width: 64px;
+      text-align: right;
+    }
+
+    .btn-claim {
+      font-size: 0.74rem;
+      font-weight: 900;
+      padding: 11px 10px;
+      border-radius: 11px;
+      border: none;
+      min-width: 96px;
+      cursor: pointer;
+      text-transform: uppercase;
+      white-space: pre-line;
+    }
+
+    .btn-claim.ready {
+      background: linear-gradient(90deg, var(--neon-gold), #ff9e00);
+      color: #070510;
+      box-shadow: 0 0 15px rgba(255, 190, 11, 0.55);
+      animation: pulseText 0.8s infinite alternate;
+    }
+
+    .btn-claim.pending {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--neon-gold);
+      border: 1px solid rgba(255, 190, 11, 0.3);
+      cursor: default;
+    }
+
+    /* Estadísticas finales en Game Over */
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 380px;
+      margin: 14px 0 18px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 13px 10px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 0, 127, 0.35);
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-box span:first-child {
+      font-size: 0.66rem;
+      letter-spacing: 1.2px;
+      color: rgba(255, 255, 255, 0.65);
+      text-transform: uppercase;
+    }
+
+    .stat-box span:last-child {
+      font-size: 1.28rem;
+      font-weight: 900;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #new-record-badge {
+      display: none;
+      background: linear-gradient(90deg, var(--neon-gold), var(--neon-pink));
+      color: #070510;
+      font-size: 0.74rem;
+      font-weight: 900;
+      padding: 5px 14px;
+      border-radius: 999px;
+      letter-spacing: 1.4px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    /* Capa de simulación de anuncio recompensado */
+    #ad-sim-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 3, 12, 0.96);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #ad-sim-overlay.hidden {
+      display: none;
+    }
+
+    .ad-spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(0, 243, 255, 0.2);
+      border-top-color: var(--neon-cyan);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Aviso flotante (Toast) */
+    #toast-msg {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 20px);
+      background: rgba(14, 11, 32, 0.96);
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      box-shadow: 0 0 20px rgba(0, 245, 155, 0.4);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+
+    #toast-msg.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #garage-screen::-webkit-scrollbar,
+    #missions-screen::-webkit-scrollbar {
+      width: 4px;
+    }
+    #garage-screen::-webkit-scrollbar-thumb,
+    #missions-screen::-webkit-scrollbar-thumb {
+      background: rgba(0, 243, 255, 0.3);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <!-- Barra Superior -->
+    <div id="top-bar">
+      <div class="hud-stats">
+        <div class="hud-item" id="hud-score-box" style="display: none;">
+          <span class="hud-label">PUNTOS</span>
+          <span class="hud-value" id="score-val">0</span>
+        </div>
+        <div class="hud-item" id="hud-best-box">
+          <span class="hud-label">RÉCORD</span>
+          <span class="hud-value" id="high-score-val">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">COINS</span>
+          <span class="hud-value coin-val">🪙 <span id="coins-val">0</span></span>
+        </div>
+      </div>
+
+      <div id="top-actions">
+        <button id="fullscreen-btn" class="icon-btn" title="Pantalla Completa">⛶</button>
+        <button id="mute-btn" class="icon-btn" title="Silenciar / Activar sonido (M)">🔊</button>
+        <button id="pause-btn" class="icon-btn" title="Pausar (P / Esc)" style="display: none;">⏸️</button>
+      </div>
+    </div>
+
+    <!-- Lienzo principal del juego -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Barra de Turbo -->
+    <div id="turbo-container" class="hidden">
+      <div id="turbo-text">CARGANDO TURBO...</div>
+      <div class="turbo-bar-bg">
+        <div id="turbo-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Controles táctiles para móviles -->
+    <div id="touch-controls" class="hidden">
+      <button class="touch-btn" id="touch-left" aria-label="Izquierda">◀</button>
+      <button class="touch-btn turbo-touch" id="touch-turbo" aria-label="Turbo">⚡</button>
+      <button class="touch-btn" id="touch-right" aria-label="Derecha">▶</button>
+    </div>
+
+    <!-- Mensaje flotante -->
+    <div id="toast-msg">¡Listo!</div>
+
+    <!-- LOBBY PRINCIPAL (Sin enlaces externos salientes) -->
+    <div id="lobby-screen" class="screen-overlay">
+      <div>
+        <div class="game-logo">NEXUS<br>RUSH</div>
+        <div class="lobby-car-tag" id="lobby-equipped-label">AUTO: SPECTRE GT</div>
+      </div>
+
+      <div class="lobby-bottom-group">
+        <div class="lobby-actions">
+          <button id="btn-play" class="btn btn-play">▶ JUGAR</button>
+          <div class="lobby-row-btns">
+            <button id="btn-open-garage" class="btn btn-garage" style="font-size: 0.82rem;">🏎️ GARAJE</button>
+            <button id="btn-open-missions" class="btn btn-missions">
+              🎯 MISIONES
+              <span class="notif-badge" id="missions-notif-dot"></span>
+            </button>
+          </div>
+        </div>
+        <div class="creator-credit">Creado por Fernando V.</div>
+      </div>
+    </div>
+
+    <!-- GARAJE / TIENDA DE AUTOS -->
+    <div id="garage-screen" class="screen-overlay hidden">
+      <div class="section-header">
+        <div class="section-title">GARAJE NEÓN</div>
+        <p class="section-sub">Invierte tus Nexus Coins en autos con estadísticas y habilidades únicas.</p>
+      </div>
+
+      <div id="cars-list"></div>
+
+      <div style="width: 100%; max-width: 450px;">
+        <button id="btn-garage-back" class="btn btn-secondary">⬅ VOLVER AL LOBBY</button>
+      </div>
+    </div>
+
+    <!-- MISIONES Y RETOS -->
+    <div id="missions-screen" class="screen-overlay hidden">
+      <div class="section-header">
+        <div class="section-title">MISIONES / RETOS</div>
+        <p class="section-sub">Completa desafíos en pista y reclama recompensas extra en Nexus Coins.</p>
+      </div>
+
+      <div id="missions-list"></div>
+
+      <div style="width: 100%; max-width: 450px;">
+        <button id="btn-missions-back" class="btn btn-secondary">⬅ VOLVER AL LOBBY</button>
+      </div>
+    </div>
+
+    <!-- PAUSA -->
+    <div id="pause-screen" class="screen-overlay hidden">
+      <div class="section-title" style="font-size: 2rem; margin-bottom: 8px;">EN PAUSA</div>
+      <p class="section-sub" style="margin-bottom: 24px;">Carrera detenida. Tus monedas de esta ronda están a salvo.</p>
+      <div class="lobby-actions">
+        <button id="btn-resume" class="btn btn-play">▶ CONTINUAR</button>
+        <button id="btn-pause-lobby" class="btn btn-secondary">🏠 LOBBY</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="gameover-screen" class="screen-overlay hidden">
+      <div id="new-record-badge">🏆 ¡NUEVO RÉCORD!</div>
+      <div class="section-title" style="font-size: 2.1rem; color: var(--neon-pink);">IMPACTO</div>
+      <p class="section-sub">Tus Nexus Coins se guardaron automáticamente.</p>
+
+      <div class="stats-summary">
+        <div class="stat-box">
+          <span>Puntos</span>
+          <span id="final-score" style="color: var(--neon-cyan);">0</span>
+        </div>
+        <div class="stat-box">
+          <span>Récord</span>
+          <span id="final-best" style="color: #fff;">0</span>
+        </div>
+        <div class="stat-box">
+          <span>Coins +</span>
+          <span id="final-coins" style="color: var(--neon-gold);">+0</span>
+        </div>
+      </div>
+
+      <div class="lobby-actions">
+        <button id="btn-double-coins" class="btn btn-reward-ad">🎬 DUPLICAR MONEDAS (x2)</button>
+        <button id="btn-restart" class="btn btn-play">🔄 REINTENTAR</button>
+        <div class="lobby-row-btns">
+          <button id="btn-share-record" class="btn btn-secondary">📋 COMPARTIR RÉCORD</button>
+          <button id="btn-gameover-lobby" class="btn btn-secondary">🏠 LOBBY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla de simulación de Anuncio Recompensado (cuando no hay SDK externo activo) -->
+    <div id="ad-sim-overlay" class="hidden">
+      <div class="ad-spinner"></div>
+      <div style="font-size: 1.1rem; font-weight: 800; color: var(--neon-cyan); letter-spacing: 1px;">REPRODUCIENDO RECOMPENSA...</div>
+      <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin-top: 6px;">Duplicando tus Nexus Coins de la carrera</p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CAPA DE MONETIZACIÓN Y PORTALES WEB (CrazyGames / Yandex Games / Poki)
+    // =========================================================================
+    // Instrucciones de integración para portales:
+    // - CrazyGames SDK v3:
+    //     gameplayStart() -> window.CrazyGames.SDK.game.gameplayStart()
+    //     gameplayStop()  -> window.CrazyGames.SDK.game.gameplayStop()
+    //     requestRewardedAd() -> window.CrazyGames.SDK.ad.requestAd('rewarded', { adStarted, adFinished, adError })
+    // - Yandex Games SDK:
+    //     gameplayStart() -> ysdk.features.GameplayAPI?.start()
+    //     gameplayStop()  -> ysdk.features.GameplayAPI?.stop()
+    //     requestRewardedAd() -> ysdk.adv.showRewardedVideo({ callbacks: { onOpen: adStarted, onRewarded: ..., onClose: adFinished } })
+    window.NexusAdSDK = {
+      isAdPlaying: false,
+
+      gameplayStart() {
+        try {
+          if (window.CrazyGames?.SDK?.game?.gameplayStart) {
+            window.CrazyGames.SDK.game.gameplayStart();
+          }
+          if (window.ysdk?.features?.GameplayAPI?.start) {
+            window.ysdk.features.GameplayAPI.start();
+          }
+        } catch (e) {}
+      },
+
+      gameplayStop() {
+        try {
+          if (window.CrazyGames?.SDK?.game?.gameplayStop) {
+            window.CrazyGames.SDK.game.gameplayStop();
+          }
+          if (window.ysdk?.features?.GameplayAPI?.stop) {
+            window.ysdk.features.GameplayAPI.stop();
+          }
+        } catch (e) {}
+      },
+
+      requestRewardedAd({ adStarted, adFinished, adError }) {
+        if (this.isAdPlaying) return;
+        this.isAdPlaying = true;
+
+        const onStart = () => {
+          suspendAudioForPortal();
+          if (typeof adStarted === 'function') adStarted();
+        };
+
+        const onComplete = (rewardGranted) => {
+          this.isAdPlaying = false;
+          resumeAudioForPortal();
+          if (typeof adFinished === 'function') adFinished(rewardGranted);
+        };
+
+        const onFail = (err) => {
+          this.isAdPlaying = false;
+          resumeAudioForPortal();
+          if (typeof adError === 'function') adError(err);
+        };
+
+        // Conexión automática si el SDK de CrazyGames está presente en la página
+        if (window.CrazyGames?.SDK?.ad?.requestAd) {
+          window.CrazyGames.SDK.ad.requestAd('rewarded', {
+            adStarted: onStart,
+            adFinished: () => onComplete(true),
+            adError: (e) => onFail(e)
+          });
+          return;
+        }
+
+        // Conexión automática si el SDK de Yandex Games está presente
+        if (window.ysdk?.adv?.showRewardedVideo) {
+          let rewarded = false;
+          window.ysdk.adv.showRewardedVideo({
+            callbacks: {
+              onOpen: onStart,
+              onRewarded: () => { rewarded = true; },
+              onClose: () => onComplete(rewarded),
+              onError: (e) => onFail(e)
+            }
+          });
+          return;
+        }
+
+        // Modo simulación local limpia cuando aún no está subido a un portal con SDK
+        const simOverlay = document.getElementById('ad-sim-overlay');
+        onStart();
+        simOverlay.classList.remove('hidden');
+        setTimeout(() => {
+          simOverlay.classList.add('hidden');
+          onComplete(true);
+        }, 1600);
+      }
+    };
+
+    // =========================================================================
+    // 2. CATÁLOGO DE AUTOS Y MISIONES
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('game-wrapper');
+
+    const CARS_CATALOG = [
+      {
+        id: 'spectre',
+        name: 'Spectre GT',
+        price: 0,
+        bodyStyle: 'gt',
+        bodyColor: '#00f3ff',
+        accentColor: '#0077b6',
+        glowColor: '#00f3ff',
+        perk: 'Equilibrado • Modelo inicial',
+        speedMult: 1.0,
+        handling: 16,
+        turboRate: 10,
+        turboDuration: 2.5,
+        magnetRadius: 0,
+        stats: { speed: 55, handling: 60, turbo: 55, magnet: 10 }
+      },
+      {
+        id: 'viper',
+        name: 'Viper Crimson',
+        price: 150,
+        bodyStyle: 'viper',
+        bodyColor: '#ff1e56',
+        accentColor: '#ffac41',
+        glowColor: '#ff1e56',
+        perk: 'Manejo ágil entre los 4 carriles',
+        speedMult: 1.06,
+        handling: 24,
+        turboRate: 11.5,
+        turboDuration: 2.7,
+        magnetRadius: 25,
+        stats: { speed: 68, handling: 90, turbo: 65, magnet: 25 }
+      },
+      {
+        id: 'volt',
+        name: 'Volt Phantom',
+        price: 350,
+        bodyStyle: 'volt',
+        bodyColor: '#ffbe0b',
+        accentColor: '#ffffff',
+        glowColor: '#ffbe0b',
+        perk: 'Recarga Turbo +40% más rápida',
+        speedMult: 1.12,
+        handling: 21,
+        turboRate: 15.5,
+        turboDuration: 3.1,
+        magnetRadius: 40,
+        stats: { speed: 80, handling: 78, turbo: 90, magnet: 40 }
+      },
+      {
+        id: 'shadow',
+        name: 'Shadow Apex',
+        price: 700,
+        bodyStyle: 'shadow',
+        bodyColor: '#9d4edd',
+        accentColor: '#ff007f',
+        glowColor: '#c77dff',
+        perk: 'Imán de Nexus Coins de largo alcance',
+        speedMult: 1.18,
+        handling: 25,
+        turboRate: 16,
+        turboDuration: 3.3,
+        magnetRadius: 145,
+        stats: { speed: 88, handling: 86, turbo: 85, magnet: 90 }
+      },
+      {
+        id: 'omega',
+        name: 'Omega Hyperion',
+        price: 1200,
+        bodyStyle: 'omega',
+        bodyColor: '#ffffff',
+        accentColor: '#00f3ff',
+        glowColor: '#ffbe0b',
+        perk: 'Prototipo Supremo • Turbo largo + Súper Imán',
+        speedMult: 1.25,
+        handling: 29,
+        turboRate: 18.5,
+        turboDuration: 4.0,
+        magnetRadius: 175,
+        stats: { speed: 100, handling: 98, turbo: 100, magnet: 100 }
+      }
+    ];
+
+    const MISSION_TEMPLATES = [
+      {
+        id: 'coins_single',
+        title: 'Cazador de Oro',
+        getDesc: (target) => `Junta ${target} Nexus Coins en una sola partida`,
+        baseTarget: 20,
+        stepTarget: 15,
+        baseReward: 60,
+        stepReward: 35
+      },
+      {
+        id: 'turbo_total',
+        title: 'Adicto al Overdrive',
+        getDesc: (target) => `Activa el Pulso Turbo ${target} veces`,
+        baseTarget: 3,
+        stepTarget: 3,
+        baseReward: 75,
+        stepReward: 40
+      },
+      {
+        id: 'score_single',
+        title: 'Piloto Leyenda',
+        getDesc: (target) => `Alcanza ${target} puntos en una sola carrera`,
+        baseTarget: 600,
+        stepTarget: 450,
+        baseReward: 90,
+        stepReward: 50
+      }
+    ];
+
+    // =========================================================================
+    // 3. PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'nexus_rush_portal_v1';
+    let saveData = {
+      coins: 0,
+      highScore: 0,
+      unlockedCars: ['spectre'],
+      equippedCar: 'spectre',
+      missions: {
+        coins_single: { level: 0, progress: 0 },
+        turbo_total: { level: 0, progress: 0 },
+        score_single: { level: 0, progress: 0 }
+      }
+    };
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('nexus_rush_save_v3');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveData.coins = Number(parsed.coins) || 0;
+          saveData.highScore = Number(parsed.highScore) || 0;
+          saveData.unlockedCars = Array.isArray(parsed.unlockedCars) && parsed.unlockedCars.length ? parsed.unlockedCars : ['spectre'];
+          saveData.equippedCar = parsed.equippedCar || 'spectre';
+          if (parsed.missions) {
+            MISSION_TEMPLATES.forEach(tpl => {
+              if (parsed.missions[tpl.id]) {
+                saveData.missions[tpl.id] = {
+                  level: Number(parsed.missions[tpl.id].level) || 0,
+                  progress: Number(parsed.missions[tpl.id].progress) || 0
+                };
+              }
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    function persistSaveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {}
+    }
+
+    function getEquippedCar() {
+      return CARS_CATALOG.find(c => c.id === saveData.equippedCar) || CARS_CATALOG[0];
+    }
+
+    function getMissionState(tpl) {
+      const state = saveData.missions[tpl.id] || { level: 0, progress: 0 };
+      const target = tpl.baseTarget + state.level * tpl.stepTarget;
+      const reward = tpl.baseReward + state.level * tpl.stepReward;
+      const isReady = state.progress >= target;
+      return { level: state.level, progress: state.progress, target, reward, isReady };
+    }
+
+    // =========================================================================
+    // 4. ELEMENTOS DOM Y ESTADO DEL JUEGO
+    // =========================================================================
+    const scoreEl = document.getElementById('score-val');
+    const highScoreEl = document.getElementById('high-score-val');
+    const coinsEl = document.getElementById('coins-val');
+    const hudScoreBox = document.getElementById('hud-score-box');
+    const muteBtn = document.getElementById('mute-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+    const turboContainer = document.getElementById('turbo-container');
+    const turboTextEl = document.getElementById('turbo-text');
+    const turboFillEl = document.getElementById('turbo-bar-fill');
+    const touchControls = document.getElementById('touch-controls');
+    const touchTurboBtn = document.getElementById('touch-turbo');
+    const toastMsgEl = document.getElementById('toast-msg');
+
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const garageScreen = document.getElementById('garage-screen');
+    const missionsScreen = document.getElementById('missions-screen');
+    const pauseScreen = document.getElementById('pause-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const btnDoubleCoins = document.getElementById('btn-double-coins');
+
+    const lobbyEquippedLabel = document.getElementById('lobby-equipped-label');
+    const carsListEl = document.getElementById('cars-list');
+    const missionsListEl = document.getElementById('missions-list');
+    const missionsNotifDot = document.getElementById('missions-notif-dot');
+
+    let gameState = 'LOBBY';
+    let score = 0;
+    let runCoins = 0;
+    let coinsDoubledThisRun = false;
+    let isMuted = false;
+    let audioCtx = null;
+    let musicTimer = null;
+    let musicStep = 0;
+    let currentMusicMode = null;
+    let toastTimeout = null;
+
+    // Geometría de carretera de 4 carriles
+    const LANE_COUNT = 4;
+    let width = 360;
+    let height = 640;
+    let roadLeft = 24;
+    let roadWidth = 312;
+    let laneWidth = 78;
+
+    let baseSpeed = 440;
+    let currentSpeed = 440;
+    let roadOffset = 0;
+    let screenShake = 0;
+
+    const player = {
+      lane: 1,
+      x: 160,
+      y: 340,
+      width: 38,
+      height: 72,
+      tilt: 0,
+      turboCharge: 0,
+      turboActive: false,
+      turboTimer: 0
+    };
+
+    let enemies = [];
+    let coinsOnRoad = [];
+    let floatingTexts = [];
+    let particles = [];
+    let speedLines = [];
+    let spawnTimer = 0;
+    let coinSpawnTimer = 0;
+    let lastTime = 0;
+
+    function showToast(text) {
+      toastMsgEl.textContent = text;
+      toastMsgEl.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastMsgEl.classList.remove('show');
+      }, 2400);
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. AUDIO PROCEDURAL SIN COPYRIGHT (WEB AUDIO API) Y REGLAS DE PORTALES
+    // =========================================================================
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !document.hidden && !window.NexusAdSDK.isAdPlaying) {
+          audioCtx.resume().catch(() => {});
+        }
+        syncMusicWithState();
+      } catch (e) {}
+    }
+
+    function suspendAudioForPortal() {
+      stopMusicLoop();
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    }
+
+    function resumeAudioForPortal() {
+      if (!isMuted && !document.hidden && !window.NexusAdSDK.isAdPlaying) {
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        syncMusicWithState();
+      }
+    }
+
+    // Suspensión automática al cambiar de pestaña o perder foco (obligatorio en portales)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        suspendAudioForPortal();
+        if (gameState === 'PLAYING') {
+          togglePause(true);
+        }
+      } else {
+        resumeAudioForPortal();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      suspendAudioForPortal();
+      if (gameState === 'PLAYING') {
+        togglePause(true);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      resumeAudioForPortal();
+    });
+
+    function playSynthNote(freq, duration, type, volume, filterFreq) {
+      if (isMuted || document.hidden || window.NexusAdSDK.isAdPlaying || !audioCtx || audioCtx.state !== 'running') return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq || 1400, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function stopMusicLoop() {
+      if (musicTimer !== null) {
+        clearInterval(musicTimer);
+        musicTimer = null;
+      }
+      currentMusicMode = null;
+    }
+
+    function syncMusicWithState() {
+      if (isMuted || document.hidden || window.NexusAdSDK.isAdPlaying || !audioCtx) {
+        stopMusicLoop();
+        return;
+      }
+
+      const desiredMode = gameState === 'PLAYING' ? 'RACE' : (gameState === 'PAUSED' ? null : 'LOBBY');
+      if (!desiredMode) {
+        stopMusicLoop();
+        return;
+      }
+
+      if (currentMusicMode === desiredMode && musicTimer !== null) return;
+
+      stopMusicLoop();
+      currentMusicMode = desiredMode;
+      musicStep = 0;
+
+      if (desiredMode === 'LOBBY') {
+        // Pista 1: Synthwave nocturno relajado para Lobby, Garaje, Misiones y Game Over
+        const bassNotes = [45, 45, 48, 48, 41, 41, 43, 43];
+        const padNotes = [69, 72, 76, 79, 76, 72, 67, 72];
+        musicTimer = setInterval(() => {
+          if (isMuted || document.hidden || window.NexusAdSDK.isAdPlaying || gameState === 'PLAYING' || gameState === 'PAUSED') return;
+          const idx = musicStep % 8;
+          playSynthNote(midiToFreq(bassNotes[idx]), 0.42, 'triangle', 0.056, 480);
+          playSynthNote(midiToFreq(padNotes[idx]), 0.28, 'sine', 0.032, 1350);
+          if (musicStep % 4 === 0) {
+            playSynthNote(midiToFreq(padNotes[idx] + 12), 0.35, 'sine', 0.018, 1800);
+          }
+          musicStep++;
+        }, 290);
+      } else {
+        // Pista 2: Electro-Pulse acelerado para Carrera Activa
+        const raceBass = [45, 45, 57, 45, 48, 48, 60, 48, 41, 41, 53, 41, 43, 43, 55, 43];
+        const raceLead = [76, 0, 79, 81, 79, 0, 76, 72, 74, 0, 76, 79, 81, 79, 76, 74];
+        musicTimer = setInterval(() => {
+          if (isMuted || document.hidden || window.NexusAdSDK.isAdPlaying || gameState !== 'PLAYING') return;
+          const idx = musicStep % 16;
+          playSynthNote(midiToFreq(raceBass[idx]), 0.14, 'sawtooth', 0.054, 880);
+          if (raceLead[idx] > 0) {
+            playSynthNote(midiToFreq(raceLead[idx]), 0.13, 'square', 0.025, 2200);
+          }
+          if (idx % 4 === 2) {
+            playSynthNote(1200, 0.04, 'triangle', 0.015, 3200);
+          }
+          musicStep++;
+        }, 140);
+      }
+    }
+
+    function playSound(type) {
+      if (isMuted || document.hidden || window.NexusAdSDK.isAdPlaying || !audioCtx || audioCtx.state !== 'running') return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'move') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(540, now + 0.07);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1320, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else if (type === 'buy') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(660, now + 0.08);
+          osc.frequency.setValueAtTime(880, now + 0.16);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'turbo') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.35);
+          gain.gain.setValueAtTime(0.17, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'smash') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.18);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } else if (type === 'crash') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(30, now + 0.45);
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? '🔇' : '🔊';
+      muteBtn.classList.toggle('muted', isMuted);
+      if (!isMuted) {
+        initAudio();
+      } else {
+        stopMusicLoop();
+      }
+    }
+
+    // =========================================================================
+    // 6. NAVEGACIÓN ENTRE PANTALLAS Y FLUJO DE PARTIDA
+    // =========================================================================
+    function hideAllOverlays() {
+      lobbyScreen.classList.add('hidden');
+      garageScreen.classList.add('hidden');
+      missionsScreen.classList.add('hidden');
+      pauseScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+    }
+
+    function goToLobby() {
+      if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+        window.NexusAdSDK.gameplayStop();
+      }
+      gameState = 'LOBBY';
+      hideAllOverlays();
+      lobbyScreen.classList.remove('hidden');
+
+      hudScoreBox.style.display = 'none';
+      pauseBtn.style.display = 'none';
+      turboContainer.classList.add('hidden');
+      touchControls.classList.add('hidden');
+
+      player.lane = 1;
+      player.x = getLaneCenterX(1);
+      player.y = height * 0.52;
+      player.tilt = 0;
+      player.turboActive = false;
+
+      enemies = [];
+      coinsOnRoad = [];
+      floatingTexts = [];
+      updateTopHUD();
+      updateMissionsNotification();
+      syncMusicWithState();
+    }
+
+    function openGarage() {
+      initAudio();
+      gameState = 'GARAGE';
+      hideAllOverlays();
+      renderGarage();
+      garageScreen.classList.remove('hidden');
+      syncMusicWithState();
+    }
+
+    function openMissions() {
+      initAudio();
+      gameState = 'MISSIONS';
+      hideAllOverlays();
+      renderMissions();
+      missionsScreen.classList.remove('hidden');
+      syncMusicWithState();
+    }
+
+    function startRace() {
+      initAudio();
+      hideAllOverlays();
+      gameState = 'PLAYING';
+      window.NexusAdSDK.gameplayStart();
+
+      score = 0;
+      runCoins = 0;
+      coinsDoubledThisRun = false;
+      const car = getEquippedCar();
+      baseSpeed = 440 * car.speedMult;
+      currentSpeed = baseSpeed;
+
+      player.lane = 1;
+      player.x = getLaneCenterX(1);
+      player.y = height - player.height - 122;
+      player.tilt = 0;
+      player.turboCharge = 35;
+      player.turboActive = false;
+      player.turboTimer = 0;
+
+      enemies = [];
+      coinsOnRoad = [];
+      floatingTexts = [];
+      particles = [];
+      spawnTimer = 0.5;
+      coinSpawnTimer = 0.75;
+      screenShake = 0;
+
+      hudScoreBox.style.display = 'flex';
+      pauseBtn.style.display = 'flex';
+      pauseBtn.textContent = '⏸️';
+      turboContainer.classList.remove('hidden');
+      touchControls.classList.remove('hidden');
+
+      updateTopHUD();
+      updateTurboHUD();
+      syncMusicWithState();
+      lastTime = performance.now();
+    }
+
+    function togglePause(forcePause = false) {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        window.NexusAdSDK.gameplayStop();
+        pauseScreen.classList.remove('hidden');
+        pauseBtn.textContent = '▶️';
+        syncMusicWithState();
+      } else if (gameState === 'PAUSED' && !forcePause) {
+        gameState = 'PLAYING';
+        window.NexusAdSDK.gameplayStart();
+        pauseScreen.classList.add('hidden');
+        pauseBtn.textContent = '⏸️';
+        syncMusicWithState();
+        lastTime = performance.now();
+      }
+    }
+
+    // =========================================================================
+    // 7. MISIONES, GARAJE Y ANUNCIO RECOMPENSADO (x2 COINS)
+    // =========================================================================
+    function updateMissionsNotification() {
+      const hasClaimable = MISSION_TEMPLATES.some(tpl => getMissionState(tpl).isReady);
+      missionsNotifDot.classList.toggle('active', hasClaimable);
+    }
+
+    function renderMissions() {
+      missionsListEl.innerHTML = '';
+
+      MISSION_TEMPLATES.forEach(tpl => {
+        const st = getMissionState(tpl);
+        const pct = Math.min(100, Math.round((st.progress / st.target) * 100));
+
+        const card = document.createElement('div');
+        card.className = `mission-card ${st.isReady ? 'completed' : ''}`;
+
+        card.innerHTML = `
+          <div class="mission-details">
+            <div class="mission-title">${tpl.title} <span style="color:var(--neon-cyan); font-size:0.75rem;">NV.${st.level + 1}</span></div>
+            <div class="mission-desc">${tpl.getDesc(st.target)}</div>
+            <div class="mission-progress-row">
+              <div class="stat-track">
+                <div class="stat-fill" style="width:${pct}%; background: ${st.isReady ? '#ffbe0b' : '#00f3ff'};"></div>
+              </div>
+              <span class="mission-progress-text">${Math.min(st.progress, st.target)}/${st.target}</span>
+            </div>
+          </div>
+          <button class="btn-claim ${st.isReady ? 'ready' : 'pending'}" ${st.isReady ? '' : 'disabled'}>
+            ${st.isReady ? `RECLAMAR\n🪙 +${st.reward}` : `🪙 +${st.reward}`}
+          </button>
+        `;
+
+        const claimBtn = card.querySelector('.btn-claim');
+        if (st.isReady) {
+          claimBtn.addEventListener('click', () => claimMissionReward(tpl));
+        }
+        missionsListEl.appendChild(card);
+      });
+    }
+
+    function claimMissionReward(tpl) {
+      initAudio();
+      const st = getMissionState(tpl);
+      if (!st.isReady) return;
+
+      saveData.coins += st.reward;
+      saveData.missions[tpl.id].level += 1;
+      saveData.missions[tpl.id].progress = 0;
+      persistSaveData();
+
+      playSound('buy');
+      showToast(`¡Recompensa recibida: +${st.reward} Coins!`);
+      updateTopHUD();
+      updateMissionsNotification();
+      renderMissions();
+    }
+
+    function trackMissionProgress(type, value) {
+      let updated = false;
+      if (type === 'COINS_RUN') {
+        const cur = saveData.missions.coins_single.progress;
+        if (value > cur) {
+          saveData.missions.coins_single.progress = value;
+          updated = true;
+        }
+      } else if (type === 'TURBO_USED') {
+        saveData.missions.turbo_total.progress += 1;
+        updated = true;
+      } else if (type === 'SCORE_RUN') {
+        const cur = saveData.missions.score_single.progress;
+        if (value > cur) {
+          saveData.missions.score_single.progress = value;
+          updated = true;
+        }
+      }
+      if (updated) {
+        updateMissionsNotification();
+      }
+    }
+
+    function getCarPreviewSVG(car) {
+      if (car.bodyStyle === 'viper') {
+        return `
+          <svg width="36" height="66" viewBox="0 0 36 66">
+            <polygon points="18,3 31,18 32,61 4,61 5,18" fill="${car.bodyColor}" />
+            <rect x="11" y="6" width="4" height="54" fill="${car.accentColor}" />
+            <rect x="21" y="6" width="4" height="54" fill="${car.accentColor}" />
+            <rect x="9" y="21" width="18" height="13" rx="3" fill="#090714" />
+          </svg>`;
+      }
+      if (car.bodyStyle === 'volt') {
+        return `
+          <svg width="36" height="66" viewBox="0 0 36 66">
+            <rect x="5" y="4" width="26" height="58" rx="9" fill="${car.bodyColor}" />
+            <polygon points="18,8 26,32 18,56 10,32" fill="${car.accentColor}" />
+            <rect x="9" y="19" width="18" height="13" rx="4" fill="#090714" />
+          </svg>`;
+      }
+      if (car.bodyStyle === 'shadow') {
+        return `
+          <svg width="36" height="66" viewBox="0 0 36 66">
+            <polygon points="18,2 33,24 29,62 7,62 3,24" fill="${car.bodyColor}" />
+            <rect x="15" y="8" width="6" height="50" fill="${car.accentColor}" />
+            <polygon points="18,18 26,28 10,28" fill="#090714" />
+          </svg>`;
+      }
+      if (car.bodyStyle === 'omega') {
+        return `
+          <svg width="36" height="66" viewBox="0 0 36 66">
+            <polygon points="18,2 34,20 31,62 5,62 2,20" fill="${car.bodyColor}" />
+            <rect x="8" y="10" width="20" height="46" rx="5" fill="${car.accentColor}" opacity="0.4" />
+            <rect x="15" y="4" width="6" height="58" fill="#ffbe0b" />
+            <rect x="9" y="19" width="18" height="14" rx="4" fill="#090714" />
+          </svg>`;
+      }
+      return `
+        <svg width="36" height="66" viewBox="0 0 36 66">
+          <rect x="4" y="4" width="28" height="58" rx="7" fill="${car.bodyColor}" />
+          <rect x="14" y="6" width="8" height="54" fill="${car.accentColor}" />
+          <rect x="8" y="18" width="20" height="14" rx="3" fill="#090714" />
+        </svg>`;
+    }
+
+    function renderGarage() {
+      carsListEl.innerHTML = '';
+
+      CARS_CATALOG.forEach(car => {
+        const isUnlocked = saveData.unlockedCars.includes(car.id);
+        const isEquipped = saveData.equippedCar === car.id;
+        const canAfford = saveData.coins >= car.price;
+
+        const card = document.createElement('div');
+        card.className = `car-card ${isEquipped ? 'equipped' : ''}`;
+
+        let btnClass = 'locked';
+        let btnText = `🪙 ${car.price}`;
+        let disabledAttr = 'disabled';
+
+        if (isEquipped) {
+          btnClass = 'is-equipped';
+          btnText = 'EQUIPADO';
+        } else if (isUnlocked) {
+          btnClass = 'can-equip';
+          btnText = 'EQUIPAR';
+          disabledAttr = '';
+        } else if (canAfford) {
+          btnClass = 'can-buy';
+          btnText = `COMPRAR\n🪙 ${car.price}`;
+          disabledAttr = '';
+        }
+
+        card.innerHTML = `
+          <div class="car-preview-box">${getCarPreviewSVG(car)}</div>
+          <div class="car-info">
+            <div class="car-name">${car.name}</div>
+            <div class="car-perk">${car.perk}</div>
+            <div class="stat-bars">
+              <div class="stat-line">
+                <span>Velocidad</span>
+                <div class="stat-track"><div class="stat-fill" style="width:${car.stats.speed}%; background:#00f3ff;"></div></div>
+              </div>
+              <div class="stat-line">
+                <span>Manejo</span>
+                <div class="stat-track"><div class="stat-fill" style="width:${car.stats.handling}%; background:#00f59b;"></div></div>
+              </div>
+              <div class="stat-line">
+                <span>Turbo</span>
+                <div class="stat-track"><div class="stat-fill" style="width:${car.stats.turbo}%; background:#ff007f;"></div></div>
+              </div>
+              <div class="stat-line">
+                <span>Imán</span>
+                <div class="stat-track"><div class="stat-fill" style="width:${car.stats.magnet}%; background:#ffbe0b;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="car-action">
+            <button class="btn-car ${btnClass}" ${disabledAttr}>${btnText}</button>
+          </div>
+        `;
+
+        card.querySelector('.btn-car').addEventListener('click', () => handleCarAction(car));
+        carsListEl.appendChild(card);
+      });
+    }
+
+    function handleCarAction(car) {
+      initAudio();
+      const isUnlocked = saveData.unlockedCars.includes(car.id);
+
+      if (isUnlocked) {
+        saveData.equippedCar = car.id;
+        persistSaveData();
+        playSound('move');
+        updateTopHUD();
+        renderGarage();
+      } else if (saveData.coins >= car.price) {
+        saveData.coins -= car.price;
+        saveData.unlockedCars.push(car.id);
+        saveData.equippedCar = car.id;
+        persistSaveData();
+        playSound('buy');
+        showToast(`¡${car.name} desbloqueado!`);
+        updateTopHUD();
+        renderGarage();
+      }
+    }
+
+    function handleDoubleCoinsReward() {
+      if (coinsDoubledThisRun || runCoins <= 0) return;
+      initAudio();
+
+      window.NexusAdSDK.requestRewardedAd({
+        adStarted: () => {
+          btnDoubleCoins.disabled = true;
+        },
+        adFinished: (rewardGranted) => {
+          if (rewardGranted && !coinsDoubledThisRun) {
+            coinsDoubledThisRun = true;
+            const bonus = runCoins;
+            saveData.coins += bonus;
+            runCoins += bonus;
+            persistSaveData();
+
+            document.getElementById('final-coins').textContent = `+${runCoins} (x2)`;
+            btnDoubleCoins.textContent = '✅ MONEDAS DUPLICADAS';
+            btnDoubleCoins.style.animation = 'none';
+            playSound('buy');
+            updateTopHUD();
+            showToast(`¡+${bonus} Nexus Coins extra recibidas!`);
+          } else {
+            btnDoubleCoins.disabled = false;
+          }
+        },
+        adError: () => {
+          btnDoubleCoins.disabled = false;
+          showToast('Anuncio no disponible ahora');
+        }
+      });
+    }
+
+    // Copiar récord al portapapeles sin enlaces externos salientes (cumple reglas de portales)
+    function shareHighScore() {
+      initAudio();
+      const finalInt = Math.floor(score);
+      const shareText = `🏎️💨 ¡Hice ${finalInt} puntos en NEXUS RUSH! (Récord personal: ${saveData.highScore} pts). ¿Puedes superar mi marca?`;
+
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = shareText;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        playSound('coin');
+        showToast('¡Récord copiado al portapapeles!');
+      } catch (e) {
+        showToast('¡Récord listo!');
+      }
+    }
+
+    // =========================================================================
+    // 8. GEOMETRÍA DE 4 CARRILES, FÍSICA Y COLISIONES
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      width = Math.max(280, rect.width || window.innerWidth || 360);
+      height = Math.max(420, rect.height || window.innerHeight || 640);
+      canvas.width = width;
+      canvas.height = height;
+
+      roadWidth = Math.min(width * 0.88, 460);
+      roadLeft = (width - roadWidth) / 2;
+      laneWidth = roadWidth / LANE_COUNT;
+
+      player.width = Math.max(32, laneWidth * 0.48);
+      player.height = player.width * 1.88;
+
+      if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+        player.y = height - player.height - 122;
+      } else {
+        player.y = height * 0.52;
+      }
+      player.x = getLaneCenterX(player.lane);
+    }
+
+    function getLaneCenterX(laneIndex) {
+      return roadLeft + laneWidth * laneIndex + laneWidth / 2;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function movePlayer(dir) {
+      if (gameState !== 'PLAYING') return;
+      const newLane = Math.max(0, Math.min(LANE_COUNT - 1, player.lane + dir));
+      if (newLane !== player.lane) {
+        player.lane = newLane;
+        player.tilt = dir * 0.28;
+        playSound('move');
+        const car = getEquippedCar();
+        spawnParticles(player.x, player.y + player.height * 0.42, car.glowColor, 6);
+      }
+    }
+
+    function activateTurbo() {
+      if (gameState !== 'PLAYING') return;
+      const car = getEquippedCar();
+      if (player.turboCharge >= 100 && !player.turboActive) {
+        player.turboActive = true;
+        player.turboTimer = car.turboDuration;
+        player.turboCharge = 0;
+        screenShake = 8;
+        playSound('turbo');
+        trackMissionProgress('TURBO_USED', 1);
+        spawnParticles(player.x, player.y + player.height / 2, car.glowColor, 26);
+      }
+    }
+
+    function spawnTrafficWave() {
+      const lanes = [0, 1, 2, 3];
+      for (let i = lanes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+      }
+
+      // En 4 carriles bloqueamos entre 1 y 3 carriles dejando siempre al menos 1 carril libre
+      let blockCount = 1;
+      if (score > 750 && Math.random() < 0.45) {
+        blockCount = 3;
+      } else if (score > 220 && Math.random() < 0.65) {
+        blockCount = 2;
+      }
+
+      const types = [
+        { color: '#ff007f', accent: '#ff85c0', speedFactor: 0.52, isTruck: false },
+        { color: '#ff5e00', accent: '#ffbe0b', speedFactor: 0.40, isTruck: true },
+        { color: '#7209b7', accent: '#f72585', speedFactor: 0.62, isTruck: false }
+      ];
+
+      for (let i = 0; i < blockCount; i++) {
+        const lane = lanes[i];
+        const t = types[Math.floor(Math.random() * types.length)];
+        const w = player.width * (t.isTruck ? 1.06 : 0.96);
+        const h = player.height * (t.isTruck ? 1.32 : 0.95);
+
+        enemies.push({
+          lane,
+          x: getLaneCenterX(lane),
+          y: -h - 25 - (i * 34),
+          width: w,
+          height: h,
+          color: t.color,
+          accent: t.accent,
+          speedFactor: t.speedFactor
+        });
+      }
+    }
+
+    function spawnCoinLine() {
+      const lane = Math.floor(Math.random() * LANE_COUNT);
+      const x = getLaneCenterX(lane);
+      const tooClose = enemies.some(e => e.lane === lane && e.y < 190);
+      if (tooClose) return;
+
+      const count = 2 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < count; i++) {
+        coinsOnRoad.push({
+          x,
+          y: -30 - i * 42,
+          radius: 12,
+          spin: i * 0.6,
+          value: 1
+        });
+      }
+    }
+
+    function spawnParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 18,
+          y: y + (Math.random() - 0.5) * 18,
+          vx: (Math.random() - 0.5) * 160,
+          vy: 70 + Math.random() * 200,
+          size: 2.5 + Math.random() * 4.2,
+          alpha: 1,
+          color
+        });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, alpha: 1 });
+    }
+
+    function update(dt) {
+      if (gameState === 'LOBBY' || gameState === 'GARAGE' || gameState === 'MISSIONS') {
+        roadOffset = (roadOffset + 220 * dt) % 80;
+        for (const line of speedLines) {
+          line.y += 280 * line.speedMult * dt;
+          if (line.y > height) {
+            line.y = -line.len;
+            line.x = Math.random() * width;
+          }
+        }
+        return;
+      }
+
+      if (gameState !== 'PLAYING') return;
+
+      const car = getEquippedCar();
+      const dynamicBase = Math.min(980, (440 + score * 0.22) * car.speedMult);
+      currentSpeed = player.turboActive ? dynamicBase * 1.65 : dynamicBase;
+
+      const scoreMult = player.turboActive ? 2.0 : 1.0;
+      score += (currentSpeed * dt) * 0.045 * scoreMult;
+      trackMissionProgress('SCORE_RUN', Math.floor(score));
+
+      if (player.turboActive) {
+        player.turboTimer -= dt;
+        if (Math.random() < 0.78) {
+          spawnParticles(player.x, player.y + player.height / 2, car.glowColor, 2);
+        }
+        if (player.turboTimer <= 0) {
+          player.turboActive = false;
+        }
+      } else {
+        player.turboCharge = Math.min(100, player.turboCharge + dt * car.turboRate);
+      }
+
+      const targetX = getLaneCenterX(player.lane);
+      player.x += (targetX - player.x) * Math.min(1, dt * car.handling);
+      player.tilt *= Math.pow(0.04, dt);
+
+      roadOffset = (roadOffset + currentSpeed * dt) % 80;
+
+      for (const line of speedLines) {
+        line.y += currentSpeed * line.speedMult * dt;
+        if (line.y > height) {
+          line.y = -line.len;
+          line.x = Math.random() * width;
+        }
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnTrafficWave();
+        spawnTimer = Math.max(0.46, 1.24 - (dynamicBase - 440) / 760);
+      }
+
+      coinSpawnTimer -= dt;
+      if (coinSpawnTimer <= 0) {
+        spawnCoinLine();
+        coinSpawnTimer = 1.35 + Math.random() * 0.85;
+      }
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const relSpeed = currentSpeed - (dynamicBase * e.speedFactor * 0.45);
+        e.y += relSpeed * dt;
+
+        const padX = 6;
+        const padY = 7;
+        const hit =
+          Math.abs(player.x - e.x) < (player.width / 2 + e.width / 2 - padX) &&
+          Math.abs(player.y - e.y) < (player.height / 2 + e.height / 2 - padY);
+
+        if (hit) {
+          if (player.turboActive) {
+            playSound('smash');
+            screenShake = 10;
+            score += 50;
+            runCoins += 2;
+            trackMissionProgress('COINS_RUN', runCoins);
+            spawnParticles(e.x, e.y, e.color, 26);
+            spawnFloatingText(e.x, e.y - 10, '+2 🪙', '#ffbe0b');
+            enemies.splice(i, 1);
+            continue;
+          } else {
+            triggerGameOver();
+            return;
+          }
+        }
+
+        if (e.y - e.height / 2 > height + 40) {
+          enemies.splice(i, 1);
+        }
+      }
+
+      for (let i = coinsOnRoad.length - 1; i >= 0; i--) {
+        const c = coinsOnRoad[i];
+        c.y += currentSpeed * 0.94 * dt;
+        c.spin += dt * 7;
+
+        const dist = Math.hypot(player.x - c.x, player.y - c.y);
+
+        if (car.magnetRadius > 0 && dist < car.magnetRadius) {
+          c.x += (player.x - c.x) * Math.min(1, dt * 12);
+          c.y += (player.y - c.y) * Math.min(1, dt * 12);
+        }
+
+        if (dist < player.width * 0.65 + c.radius) {
+          playSound('coin');
+          runCoins += c.value;
+          score += 15;
+          trackMissionProgress('COINS_RUN', runCoins);
+          if (!player.turboActive) {
+            player.turboCharge = Math.min(100, player.turboCharge + 10);
+          }
+          spawnParticles(c.x, c.y, '#ffbe0b', 10);
+          spawnFloatingText(c.x, c.y - 12, `+${c.value}`, '#ffbe0b');
+          coinsOnRoad.splice(i, 1);
+          continue;
+        }
+
+        if (c.y > height + 30) {
+          coinsOnRoad.splice(i, 1);
+        }
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 55 * dt;
+        ft.alpha -= dt * 1.4;
+        if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.alpha -= dt * 2.2;
+        if (p.alpha <= 0) particles.splice(i, 1);
+      }
+
+      if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - dt * 35);
+      }
+
+      updateTopHUD();
+      updateTurboHUD();
+    }
+
+    function updateTopHUD() {
+      const displayScore = Math.floor(score);
+      scoreEl.textContent = displayScore;
+
+      const currentBest = Math.max(saveData.highScore, displayScore);
+      highScoreEl.textContent = currentBest;
+
+      const totalDisplayCoins = saveData.coins + (gameState === 'PLAYING' || gameState === 'PAUSED' ? runCoins : 0);
+      coinsEl.textContent = totalDisplayCoins;
+
+      const car = getEquippedCar();
+      lobbyEquippedLabel.textContent = `AUTO: ${car.name.toUpperCase()}`;
+    }
+
+    function updateTurboHUD() {
+      const car = getEquippedCar();
+      if (player.turboActive) {
+        const pct = (player.turboTimer / car.turboDuration) * 100;
+        turboFillEl.style.width = `${pct}%`;
+        turboTextEl.textContent = '⚡ OVERDRIVE ACTIVO (x2 PTS) ⚡';
+        turboTextEl.classList.add('ready');
+        touchTurboBtn.classList.add('charged');
+      } else {
+        turboFillEl.style.width = `${player.turboCharge}%`;
+        if (player.turboCharge >= 100) {
+          turboTextEl.textContent = '¡TURBO LISTO! (ESPACIO / ⚡)';
+          turboTextEl.classList.add('ready');
+          touchTurboBtn.classList.add('charged');
+        } else {
+          turboTextEl.textContent = `TURBO ${Math.floor(player.turboCharge)}%`;
+          turboTextEl.classList.remove('ready');
+          touchTurboBtn.classList.remove('charged');
+        }
+      }
+    }
+
+    function triggerGameOver() {
+      gameState = 'GAMEOVER';
+      window.NexusAdSDK.gameplayStop();
+      playSound('crash');
+      syncMusicWithState();
+      screenShake = 16;
+      spawnParticles(player.x, player.y, '#ff007f', 36);
+      spawnParticles(player.x, player.y, '#ffbe0b', 22);
+
+      const finalInt = Math.floor(score);
+      const isNewRecord = finalInt > saveData.highScore;
+
+      saveData.coins += runCoins;
+      if (isNewRecord) {
+        saveData.highScore = finalInt;
+      }
+      persistSaveData();
+      updateTopHUD();
+      updateMissionsNotification();
+
+      document.getElementById('new-record-badge').style.display = isNewRecord ? 'inline-block' : 'none';
+      document.getElementById('final-score').textContent = finalInt;
+      document.getElementById('final-best').textContent = saveData.highScore;
+      document.getElementById('final-coins').textContent = `+${runCoins}`;
+
+      if (runCoins > 0) {
+        btnDoubleCoins.style.display = 'flex';
+        btnDoubleCoins.disabled = false;
+        btnDoubleCoins.textContent = `🎬 DUPLICAR MONEDAS (+${runCoins})`;
+        btnDoubleCoins.style.animation = 'pulseText 0.9s infinite alternate';
+      } else {
+        btnDoubleCoins.style.display = 'none';
+      }
+
+      turboContainer.classList.add('hidden');
+      touchControls.classList.add('hidden');
+      pauseBtn.style.display = 'none';
+
+      setTimeout(() => {
+        gameoverScreen.classList.remove('hidden');
+      }, 340);
+    }
+
+    // =========================================================================
+    // 9. RENDERIZADO EN CANVAS (5 DISEÑOS DISTINTOS DE AUTOS + PISTA NEÓN)
+    // =========================================================================
+    function drawRoundedRect(x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawCar(x, y, w, h, bodyColor, accentColor, glowColor, isPlayer = false, tilt = 0, bodyStyle = 'gt') {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      // Aura de invencibilidad en Overdrive Turbo
+      if (isPlayer && player.turboActive) {
+        ctx.save();
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = 32;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        drawRoundedRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Sombra proyectada
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      drawRoundedRect(-w / 2 + 4, -h / 2 + 6, w, h, 10);
+      ctx.fill();
+
+      // Chasis con geometría personalizada según el modelo de auto
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = isPlayer ? 20 : 10;
+      ctx.fillStyle = bodyColor;
+
+      if (bodyStyle === 'viper') {
+        ctx.beginPath();
+        ctx.moveTo(0, -h / 2);
+        ctx.lineTo(w * 0.46, -h * 0.25);
+        ctx.lineTo(w / 2, h / 2);
+        ctx.lineTo(-w / 2, h / 2);
+        ctx.lineTo(-w * 0.46, -h * 0.25);
+        ctx.closePath();
+        ctx.fill();
+      } else if (bodyStyle === 'shadow' || bodyStyle === 'omega') {
+        ctx.beginPath();
+        ctx.moveTo(0, -h / 2);
+        ctx.lineTo(w * 0.52, -h * 0.14);
+        ctx.lineTo(w * 0.44, h / 2);
+        ctx.lineTo(-w * 0.44, h / 2);
+        ctx.lineTo(-w * 0.52, -h * 0.14);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        drawRoundedRect(-w / 2, -h / 2, w, h, bodyStyle === 'volt' ? 14 : 9);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+
+      // Franjas aerodinámicas distintivas
+      ctx.fillStyle = accentColor;
+      if (bodyStyle === 'viper') {
+        ctx.fillRect(-w * 0.22, -h * 0.35, w * 0.12, h * 0.8);
+        ctx.fillRect(w * 0.10, -h * 0.35, w * 0.12, h * 0.8);
+      } else if (bodyStyle === 'omega') {
+        ctx.fillStyle = '#ffbe0b';
+        ctx.fillRect(-w * 0.12, -h / 2 + 3, w * 0.24, h - 6);
+      } else {
+        ctx.fillRect(-w * 0.14, -h / 2 + 4, w * 0.28, h - 8);
+      }
+
+      // Parabrisas polarizado
+      ctx.fillStyle = '#090714';
+      if (isPlayer) {
+        drawRoundedRect(-w * 0.36, -h * 0.22, w * 0.72, h * 0.25, 5);
+      } else {
+        drawRoundedRect(-w * 0.36, h * 0.04, w * 0.72, h * 0.24, 5);
+      }
+      ctx.fill();
+
+      // Faros delanteros y luces traseras
+      if (isPlayer) {
+        const grad = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 - 75);
+        grad.addColorStop(0, 'rgba(0, 243, 255, 0.42)');
+        grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.38, -h / 2);
+        ctx.lineTo(-w * 0.65, -h / 2 - 75);
+        ctx.lineTo(w * 0.65, -h / 2 - 75);
+        ctx.lineTo(w * 0.38, -h / 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ff007f';
+        ctx.fillRect(-w * 0.4, h / 2 - 4, w * 0.26, 4);
+        ctx.fillRect(w * 0.14, h / 2 - 4, w * 0.26, 4);
+      } else {
+        ctx.fillStyle = '#fff3b0';
+        ctx.fillRect(-w * 0.38, h / 2 - 4, w * 0.24, 4);
+        ctx.fillRect(w * 0.14, h / 2 - 4, w * 0.24, 4);
+      }
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+      }
+
+      ctx.fillStyle = '#070510';
+      ctx.fillRect(0, 0, width, height);
+
+      // Líneas de velocidad laterales
+      ctx.strokeStyle = 'rgba(157, 78, 221, 0.32)';
+      ctx.lineWidth = 2;
+      for (const line of speedLines) {
+        if (line.x < roadLeft - 6 || line.x > roadLeft + roadWidth + 6) {
+          ctx.beginPath();
+          ctx.moveTo(line.x, line.y);
+          ctx.lineTo(line.x, line.y + line.len);
+          ctx.stroke();
+        }
+      }
+
+      // Asfalto de la autopista
+      const roadGrad = ctx.createLinearGradient(roadLeft, 0, roadLeft + roadWidth, 0);
+      roadGrad.addColorStop(0, '#100c24');
+      roadGrad.addColorStop(0.5, '#161130');
+      roadGrad.addColorStop(1, '#100c24');
+      ctx.fillStyle = roadGrad;
+      ctx.fillRect(roadLeft, 0, roadWidth, height);
+
+      // Guardarraíles neón
+      ctx.shadowColor = '#ff007f';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#ff007f';
+      ctx.fillRect(roadLeft - 4, 0, 4, height);
+      ctx.fillRect(roadLeft + roadWidth, 0, 4, height);
+      ctx.shadowBlur = 0;
+
+      // Divisiones de los 4 carriles
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([42, 38]);
+      ctx.lineDashOffset = -roadOffset;
+      for (let i = 1; i < LANE_COUNT; i++) {
+        const lx = roadLeft + laneWidth * i;
+        ctx.beginPath();
+        ctx.moveTo(lx, -80);
+        ctx.lineTo(lx, height + 80);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Nexus Coins en pista
+      for (const c of coinsOnRoad) {
+        const scaleX = Math.max(0.28, Math.abs(Math.cos(c.spin)));
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(scaleX, 1);
+
+        ctx.shadowColor = '#ffbe0b';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#ffbe0b';
+        ctx.beginPath();
+        ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fff3b0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, c.radius * 0.68, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Tráfico enemigo
+      for (const e of enemies) {
+        drawCar(e.x, e.y, e.width, e.height, e.color, e.accent, e.color, false, 0, 'gt');
+      }
+
+      // Auto del jugador (activo o en vista previa del Lobby)
+      if (gameState !== 'GAMEOVER') {
+        const car = getEquippedCar();
+        const idleBob = gameState === 'LOBBY' ? Math.sin(performance.now() * 0.004) * 5 : 0;
+        drawCar(
+          player.x + idleBob,
+          player.y,
+          player.width,
+          player.height,
+          player.turboActive ? '#ffffff' : car.bodyColor,
+          player.turboActive ? car.bodyColor : car.accentColor,
+          car.glowColor,
+          true,
+          player.tilt,
+          car.bodyStyle
+        );
+      }
+
+      // Partículas
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Textos flotantes
+      ctx.font = 'bold 15px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp || performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, ((timestamp || performance.now()) - lastTime) / 1000));
+      lastTime = timestamp || performance.now();
+
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // 10. EVENTOS DE TECLADO, TÁCTILES Y ARRANQUE
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      initAudio();
+      const key = e.key.toLowerCase();
+      if (key === 'arrowleft' || key === 'a') {
+        movePlayer(-1);
+      } else if (key === 'arrowright' || key === 'd') {
+        movePlayer(1);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        if (gameState === 'PLAYING') {
+          activateTurbo();
+        } else if (gameState === 'GAMEOVER') {
+          startRace();
+        }
+      } else if (key === 'p' || key === 'escape') {
+        if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+          togglePause(false);
+        }
+      } else if (key === 'm') {
+        toggleMute();
+      }
+    });
+
+    document.getElementById('btn-play').addEventListener('click', startRace);
+    document.getElementById('btn-open-garage').addEventListener('click', openGarage);
+    document.getElementById('btn-open-missions').addEventListener('click', openMissions);
+    document.getElementById('btn-garage-back').addEventListener('click', goToLobby);
+    document.getElementById('btn-missions-back').addEventListener('click', goToLobby);
+    document.getElementById('btn-resume').addEventListener('click', () => togglePause(false));
+    document.getElementById('btn-pause-lobby').addEventListener('click', goToLobby);
+    document.getElementById('btn-restart').addEventListener('click', startRace);
+    document.getElementById('btn-share-record').addEventListener('click', shareHighScore);
+    document.getElementById('btn-gameover-lobby').addEventListener('click', goToLobby);
+    btnDoubleCoins.addEventListener('click', handleDoubleCoinsReward);
+
+    muteBtn.addEventListener('click', toggleMute);
+    pauseBtn.addEventListener('click', () => togglePause(false));
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+    function bindTouchButton(el, action) {
+      el.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        action();
+      }, { passive: false });
+      el.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        initAudio();
+        action();
+      });
+    }
+
+    bindTouchButton(document.getElementById('touch-left'), () => movePlayer(-1));
+    bindTouchButton(document.getElementById('touch-right'), () => movePlayer(1));
+    bindTouchButton(touchTurboBtn, activateTurbo);
+
+    function bootGame() {
+      loadSaveData();
+      resizeCanvas();
+
+      speedLines = [];
+      for (let i = 0; i < 20; i++) {
+        speedLines.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          len: 22 + Math.random() * 44,
+          speedMult: 1.2 + Math.random() * 0.8
+        });
+      }
+
+      goToLobby();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootGame);
+    } else {
+      bootGame();
+    }
+  </script>
+</body>
+</html>
